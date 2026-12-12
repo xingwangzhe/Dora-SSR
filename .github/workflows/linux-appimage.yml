@@ -1,9 +1,10 @@
-name: Linux AppImage
+name: Linux AppImage, DEB and RPM
 
 on:
   push:
     branches:
       - main
+      - ci/linux-native-packages
     paths:
       - '.github/workflows/linux-appimage.yml'
       - 'Source/**'
@@ -12,6 +13,8 @@ on:
       - 'Tools/dora-rust/**'
       - 'Tools/dora-wa/**'
       - 'Projects/packaging/appimage/**'
+      - 'Projects/packaging/linux/**'
+      - 'Assets/Script/**'
       - 'Projects/Web/**'
       - 'xmake.lua'
       - 'Projects/xmake/**'
@@ -25,6 +28,8 @@ on:
       - 'Tools/dora-rust/**'
       - 'Tools/dora-wa/**'
       - 'Projects/packaging/appimage/**'
+      - 'Projects/packaging/linux/**'
+      - 'Assets/Script/**'
       - 'Projects/Web/**'
       - 'xmake.lua'
       - 'Projects/xmake/**'
@@ -128,7 +133,7 @@ jobs:
             sudo mv "$chrome_source" "$chrome_source.disabled"
           done
           sudo apt-get update
-          sudo apt-get install -y pkg-config patchelf pax-utils curl \
+          sudo apt-get install -y rpm rpm2cpio cpio desktop-file-utils dpkg-dev pkg-config patchelf pax-utils curl \
             libgl1-mesa-dev libssl-dev libdbus-1-dev libasound2-dev \
             libjack-jackd2-dev libpulse-dev libpipewire-0.3-dev \
             libsamplerate0-dev libsndio-dev libibus-1.0-dev libudev-dev \
@@ -147,6 +152,10 @@ jobs:
       - name: Record xmake version
         run: xmake --version
 
+      - name: Resolve engine version
+        id: version
+        run: xmake lua Projects/xmake/tools/ci.lua release-version
+
       - name: Package AppImage
         id: package
         env:
@@ -157,6 +166,29 @@ jobs:
           xmake app-package --platform=linux --arch="$XMAKE_ARCH" --mode=release
           cp "build/package/linux/$XMAKE_ARCH/release/$filename" "$GITHUB_WORKSPACE/$filename"
           echo "path=$filename" >> "$GITHUB_OUTPUT"
+
+      - name: Build and verify DEB and RPM
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          UPDATE_REPOSITORY: ${{ github.repository == 'xingwangzhe/Dora-SSR' && 'xingwangzhe/Dora-SSR' || 'IppClub/Dora-SSR' }}
+          ARCH: ${{ matrix.arch }}
+          XMAKE_ARCH: ${{ matrix.xmake_arch }}
+        run: |
+          Projects/packaging/linux/package.sh "build/package/linux/$XMAKE_ARCH/release/AppDir" \
+            "$VERSION" "$ARCH" native-packages "$UPDATE_REPOSITORY"
+          (cd native-packages && sha256sum -- *.deb *.rpm > SHA256SUMS && sha256sum -c SHA256SUMS)
+
+      - name: Verify clean Ubuntu and Fedora installations
+        if: matrix.arch == 'x86_64'
+        run: Projects/packaging/linux/smoke-install.sh native-packages
+
+      - name: Upload DEB and RPM
+        uses: actions/upload-artifact@v4
+        with:
+          name: dora-ssr-linux-native-${{ matrix.arch }}
+          path: native-packages/
+          compression-level: 0
+          if-no-files-found: error
 
       - name: Upload AppImage artifact
         uses: actions/upload-artifact@v4

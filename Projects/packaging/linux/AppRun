@@ -1,0 +1,6 @@
+#!/bin/sh
+# Native packages use the host DBus and graphics stack. Don't export private
+# libraries to the package installer or other programs launched by Dora.
+set -eu
+appdir=$(dirname "$(readlink -f -- "$0")")
+exec "$appdir/usr/bin/dora-ssr" --asset "$appdir/usr/share/dora-ssr/Assets" "$@"
