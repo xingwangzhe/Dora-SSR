@@ -414,6 +414,8 @@ sudo apt install dora-ssr
 
 Launch the app and open the displayed address in a browser.
 
+For native DEB/RPM release packages and their desktop updates, see [Linux desktop packages](Projects/packaging/Linux.md).
+
 ### Build from Source
 
 See the [official guide](https://dora-ssr.net/docs/tutorial/dev-configuration).

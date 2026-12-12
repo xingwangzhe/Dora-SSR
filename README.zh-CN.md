@@ -414,6 +414,8 @@ sudo apt install dora-ssr
 
 启动软件，并通过浏览器访问显示的地址。
 
+DEB/RPM 发布包的安装与桌面更新，见 [Linux 桌面安装包说明](Projects/packaging/Linux.md)。
+
 ### 编译构建引擎
 
 详见[官方文档](https://dora-ssr.net/zh-Hans/docs/tutorial/dev-configuration)。
