@@ -29,6 +29,16 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Build the engine Lua test interpreter
+        uses: ./.github/actions/setup-engine-lua
+
+      - name: Verify packaged updater before staging a release
+        run: |
+          set -euo pipefail
+          for test in state entry linux; do
+            "$DORA_LUA" "Tools/Tests/SelfUpdater/$test.lua" "$GITHUB_WORKSPACE"
+          done
+
       - name: Setup xmake
         uses: xmake-io/github-action-setup-xmake@v1
         with:
