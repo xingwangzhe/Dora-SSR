@@ -88,11 +88,17 @@ for format in rpm deb; do
   desktop-file-validate "$extracted/usr/share/applications/dora-ssr.desktop"
   [[ -x $extracted/usr/bin/dora-ssr && -x $installed/usr/bin/dora-ssr ]] || fail "non-executable $format launcher"
   if [[ $(uname -m) == "$arch" ]]; then
+    for elf in usr/bin/dora-ssr "$assets/libdora_godot.so"; do
+      env -u LD_LIBRARY_PATH ldd "$installed/$elf" > "$work/deps"
+      if grep -F 'not found' "$work/deps"; then fail "unresolved dependency in $elf"; fi
+    done
     (cd "$work" && env -u DORA_CLI_SCRIPT -u LD_LIBRARY_PATH "$extracted/usr/bin/dora-ssr" cli --help > help)
     grep -F "Usage: dora cli" "$work/help"
   fi
   # Probe the real launcher in the extracted tree, without starting a GUI.
-  printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$@"' > "$installed/usr/bin/dora-ssr"
+  printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$@"' > "$work/probe"
+  chmod +x "$work/probe"
+  mv "$work/probe" "$installed/usr/bin/dora-ssr"
   args=$("$extracted/usr/bin/dora-ssr" 'dora-ssr://open?test=1')
   [[ $args == "$(printf '%s\n' --asset "$installed/$assets" 'dora-ssr://open?test=1')" ]] || fail "launcher lost arguments"
 done
