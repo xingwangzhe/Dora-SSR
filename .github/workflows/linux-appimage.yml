@@ -15,6 +15,8 @@ on:
       - 'Projects/packaging/appimage/**'
       - 'Projects/packaging/linux/**'
       - 'Assets/Script/**'
+      - 'Tools/Tests/SelfUpdater/**'
+      - '.github/actions/setup-engine-lua/**'
       - 'Projects/Web/**'
       - 'xmake.lua'
       - 'Projects/xmake/**'
@@ -30,6 +32,8 @@ on:
       - 'Projects/packaging/appimage/**'
       - 'Projects/packaging/linux/**'
       - 'Assets/Script/**'
+      - 'Tools/Tests/SelfUpdater/**'
+      - '.github/actions/setup-engine-lua/**'
       - 'Projects/Web/**'
       - 'xmake.lua'
       - 'Projects/xmake/**'
@@ -39,6 +43,19 @@ permissions:
   contents: read
 
 jobs:
+  updater-regressions:
+    name: Test desktop update contracts
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-engine-lua
+      - name: Test startup, update selection and installer handoff
+        run: |
+          set -euo pipefail
+          for test in state entry linux; do
+            "$DORA_LUA" "Tools/Tests/SelfUpdater/$test.lua" "$GITHUB_WORKSPACE"
+          done
+
   web-assets:
     name: Build shared Web IDE assets
     if: >-
