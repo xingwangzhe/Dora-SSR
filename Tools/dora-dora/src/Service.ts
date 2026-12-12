@@ -2113,6 +2113,7 @@ export interface EngineUpdateState {
  targetVersion?: string;
  publishedAt?: string;
  releaseUrl?: string;
+ linuxRepository?: string;
  available: boolean;
  ignored: boolean;
  canIgnore: boolean;

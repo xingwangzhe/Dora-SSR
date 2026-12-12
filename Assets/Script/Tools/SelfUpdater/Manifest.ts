@@ -1,15 +1,16 @@
 // @preview-file off
 import { App, Content, json, Path, PlatformType } from "Dora";
 
-export type UpdatePlatform = "android" | "windows-x86" | "macos-universal" | "windows-x64" | "windows-x64-opengl" | "windows-x64-msi" | "windows-x64-opengl-msi" | "macos-arm64";
+type LinuxUpdatePlatform = `linux-${"x86_64" | "aarch64"}-${"deb" | "rpm"}`;
+export type UpdatePlatform = LinuxUpdatePlatform | "android" | "windows-x86" | "macos-universal" | "windows-x64" | "windows-x64-opengl" | "windows-x64-msi" | "windows-x64-opengl-msi" | "macos-arm64";
 
 export const updatePlatformsForVersion = (version: string): UpdatePlatform[] => compareVersions(version, "v1.10.0") >= 0
 	? ["android", "windows-x64", "windows-x64-opengl", "windows-x64-msi", "windows-x64-opengl-msi", "macos-arm64"]
 	: ["android", "windows-x86", "macos-universal"];
 
 export const updatePackageFilename = (version: string, platform: UpdatePlatform): string =>
-    platform.endsWith("-msi")
-        ? `dora-ssr-${version}-${string.sub(platform, 1, -5)}.msi`
+    platform.startsWith("linux-") || platform.endsWith("-msi")
+        ? `dora-ssr-${version}-${string.sub(platform, 1, -5)}.${string.sub(platform, -3)}`
         : `dora-ssr-${version}-${platform}.zip`;
 
 export const windowsUpdatePlatform = (backend: "d3d12" | "wgl", msi: boolean): UpdatePlatform =>
@@ -161,12 +162,42 @@ export const loadUpdateManifest = (repoPath: string) => {
 	return parseUpdateManifest(Content.load(file));
 };
 
+interface LinuxInstallation {
+	platform: LinuxUpdatePlatform;
+	repository: "IppClub/Dora-SSR" | "xingwangzhe/Dora-SSR";
+}
+
+// Only the system package owns this marker. A project, AppImage or writable
+// search path must not change the update channel or opt into a system install.
+const readLinuxInstallation = (): LinuxInstallation | undefined => {
+	if (App.platform !== PlatformType.Linux || Content.assetPath !== "/opt/dora-ssr/usr/share/dora-ssr/Assets") return undefined;
+	const marker = Path(Content.assetPath, "DoraInstallation.json");
+	const runtime = Path(Content.assetPath, "GodotRuntimeNotices", "manifest.json");
+	if (!Content.exist(marker) || !Content.exist(runtime)) return undefined;
+	const [installation, err] = json.decode(Content.load(marker));
+	if (err !== undefined || typeof installation !== "object" || installation === undefined) return undefined;
+	const {format, arch, repository} = installation as {format?: unknown; arch?: unknown; repository?: unknown};
+	if ((format !== "deb" && format !== "rpm") || (arch !== "x86_64" && arch !== "aarch64")
+		|| (repository !== "IppClub/Dora-SSR" && repository !== "xingwangzhe/Dora-SSR")) return undefined;
+	const [metadata, error] = json.decode(Content.load(runtime));
+	if (error !== undefined || typeof metadata !== "object" || metadata === undefined) return undefined;
+	const {architectures} = metadata as {architectures?: unknown};
+	if (!Array.isArray(architectures) || architectures.length !== 1
+		|| architectures[0] !== (arch === "aarch64" ? "arm64" : arch)) return undefined;
+	return {platform: `linux-${arch}-${format}`, repository};
+};
+
+export const linuxInstallation = readLinuxInstallation();
+
 let installedPlatformChecked = false;
 let installedPlatform: UpdatePlatform | undefined;
 export const updatePlatformForApp = (): UpdatePlatform | undefined => {
 	if (installedPlatformChecked) return installedPlatform;
 	installedPlatformChecked = true;
 	switch (App.platform) {
+		case PlatformType.Linux:
+			installedPlatform = linuxInstallation?.platform;
+			return installedPlatform;
 		case PlatformType.Android:
 			installedPlatform = "android";
 			return installedPlatform;

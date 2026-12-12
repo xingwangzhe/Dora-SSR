@@ -1,14 +1,15 @@
 // @preview-file off
 import { App, Content, HttpClient, json, Path, sleep, thread, wait } from "Dora";
-import { gitHeadFromStatus, quoteGitArgument, runGit, type GitOperationStatus } from "Script/Tools/ResourceDownloader/Git";
+import { gitHeadFromStatus, quoteGitArgument, runGit, type GitOperationStatus } from "Tools/ResourceDownloader/Git";
 import {
+	linuxInstallation,
 	loadUpdateManifest,
 	updatePlatformsForVersion,
 	updatePackageFilename,
 	type UpdateManifest,
 	type UpdatePackage,
 	type UpdatePlatform,
-} from "Script/Tools/SelfUpdater/Manifest";
+} from "Tools/SelfUpdater/Manifest";
 
 const ATOMGIT_RELEASES_REMOTE = "https://gitcode.com/ippclub/Dora-Releases.git";
 
@@ -255,6 +256,8 @@ interface GitHubReleaseAsset {
 }
 
 interface GitHubReleaseInfo {
+	draft: boolean;
+	prerelease: boolean;
 	tag_name: string;
 	published_at: string;
 	assets: GitHubReleaseAsset[];
@@ -269,7 +272,8 @@ export const checkGitHubRelease = (
 			return;
 		}
 		emit(options, 0.05, "Checking GitHub Releases", "GitHub");
-		const response = HttpClient.getAsync("https://api.github.com/repos/IppClub/Dora-SSR/releases/latest");
+		const repository = linuxInstallation?.repository ?? "IppClub/Dora-SSR";
+		const response = HttpClient.getAsync(`https://api.github.com/repos/${repository}/releases/latest`);
 		if (!response) {
 			resolve({ success: false, message: "GitHub Release API is unavailable" });
 			return;
@@ -280,7 +284,8 @@ export const checkGitHubRelease = (
 			return;
 		}
 		const release = decoded as Partial<GitHubReleaseInfo>;
-		if (typeof release.tag_name !== "string"
+		if ((linuxInstallation && (release.draft !== false || release.prerelease !== false))
+			|| typeof release.tag_name !== "string"
 			|| string.match(release.tag_name, "^v%d+%.%d+%.%d+$")[0] === undefined
 			|| typeof release.published_at !== "string"
 			|| !Array.isArray(release.assets)) {
@@ -288,19 +293,26 @@ export const checkGitHubRelease = (
 			return;
 		}
 		const packages: Partial<Record<UpdatePlatform, GitHubUpdatePackage>> = {};
-		for (const platform of updatePlatformsForVersion(release.tag_name)) {
+		// Native Linux releases may ship independently. Do not require unrelated
+		// assets or extend the signed AtomGit schema for these GitHub-only packages.
+		const platforms = linuxInstallation ? [linuxInstallation.platform] : updatePlatformsForVersion(release.tag_name);
+		for (const platform of platforms) {
 			const file = updatePackageFilename(release.tag_name, platform);
 			let matched: GitHubReleaseAsset | undefined;
 			for (const value of release.assets) {
-				if (value.name === file) {
+				if (typeof value === "object" && value !== undefined && value.name === file) {
+					if (matched) {
+						resolve({ success: false, message: `Duplicate GitHub release asset: ${file}` });
+						return;
+					}
 					matched = value;
-					break;
 				}
 			}
-			const github = `https://github.com/IppClub/Dora-SSR/releases/download/${release.tag_name}/${file}`;
+			const github = `https://github.com/${repository}/releases/download/${release.tag_name}/${file}`;
 			if (!matched
 				|| typeof matched.size !== "number"
-				|| matched.size < 1
+				|| matched.size < 1 || math.floor(matched.size) !== matched.size
+				|| (linuxInstallation && matched.size > 2 * 1024 * 1024 * 1024)
 				|| typeof matched.digest !== "string"
 				|| matched.digest.length !== 71
 				|| string.find(matched.digest, "sha256:", 1, true)[0] !== 1
@@ -329,7 +341,7 @@ export const checkGitHubRelease = (
 	});
 });
 
-const verifyPackage = async (
+export const verifyPackage = async (
 	root: string,
 	item: Pick<GitHubUpdatePackage, "file" | "size" | "sha256">,
 	options: UpdateOperationOptions,

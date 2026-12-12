@@ -88,18 +88,18 @@ export default function EngineUpdate({children, open, onOpen, onClose, saveBefor
       <Box><Typography sx={{color: Color.Theme}}>{status}</Typography><Typography variant="h5" sx={{my: 0.75}}>{state.targetVersion ?? '—'}</Typography><Typography variant="body2" color="text.secondary">{tr('当前版本','Installed')} {state.currentVersion}</Typography></Box>
       <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} flexWrap="wrap">
        <Typography variant="caption">{state.packagePlatform ?? state.platform}{state.packageSize ? ` · ${(state.packageSize / 1048576).toFixed(1)} MiB` : ''}</Typography>
-       <TextField select size="small" label={tr('更新源','Source')} value={state.source} disabled={!!busy || state.prepared || acting} onChange={e => { void action('check', {source: e.target.value as Service.EngineUpdateState['source']}); }} sx={{minWidth: 120}}>
+       {state.linuxRepository ? <Typography variant="caption">GitHub · {state.linuxRepository}</Typography> : <TextField select size="small" label={tr('更新源','Source')} value={state.source} disabled={!!busy || state.prepared || acting} onChange={e => { void action('check', {source: e.target.value as Service.EngineUpdateState['source']}); }} sx={{minWidth: 120}}>
         <MenuItem value="AtomGit">AtomGit</MenuItem><MenuItem value="GitHub">GitHub</MenuItem>
-       </TextField>
+       </TextField>}
       </Stack>
       {state.publishedAt ? <Typography variant="caption" color="text.secondary">{tr('发布时间','Published')}: {state.publishedAt}</Typography> : null}
       {state.usedCache ? <Alert severity="info">{tr('离线缓存结果，不作为新版提示。请联网重新检查。','Offline cached result. Check again online to confirm availability.')}</Alert> : null}
       {state.source === 'GitHub' && state.comparison === 0 ? <Typography variant="body2" color="text.secondary">{tr('GitHub 无法判断发布修订。如需修复，可在安装选项中重新下载。','GitHub cannot compare release revisions. Redownload under installation options if needed.')}</Typography> : null}
-      {state.message ? <Alert severity={state.phase === 'error' ? 'error' : 'info'}>{state.message}</Alert> : null}
+      {state.message ? <Alert severity={state.phase === 'error' ? 'error' : 'info'} sx={{overflowWrap:'anywhere', whiteSpace:'pre-wrap'}}>{state.message}</Alert> : null}
       {busy ? <Box><Typography variant="body2">{state.progress?.message ?? tr('处理中…','Working…')}</Typography><LinearProgress sx={{mt:1}} variant={state.progress ? 'determinate' : 'indeterminate'} value={Math.max(0,Math.min(100,(state.progress?.progress ?? 0)*100))} /></Box> : null}
       {state.canIgnore ? <Button disabled={acting} onClick={()=>void action('ignore')}>{tr('忽略此版本','Ignore this version')}</Button> : null}
       {state.releaseUrl ? <Button component="a" href={state.releaseUrl} target="_blank" rel="noreferrer" variant="outlined">{tr('查看发布说明','Release notes')}</Button> : null}
-      {state.platform === 'Linux' ? <Alert severity="info">{tr('请在引擎所在设备通过 PPA / apt 更新：','Update on the engine device using PPA / apt:')}<Box component="pre" sx={{whiteSpace:'pre-wrap', mb:0}}>sudo apt update{'\n'}sudo apt install --only-upgrade dora-ssr</Box></Alert> : null}
+      {state.platform === 'Linux' && !state.linuxRepository ? <Alert severity="info">{tr('请通过引擎原安装渠道更新，或下载对应的 AppImage。', 'Update through the original package source or download the matching AppImage.')}</Alert> : null}
       <Box><Button size="small" onClick={() => setDetails(!details)} aria-expanded={details}>{tr('安装选项与校验信息','Installation and verification')}</Button><Collapse in={details}><Stack spacing={1.5} sx={{pt:1}}>
        <Typography variant="body2" color="text.secondary">{tr('保留项目和设置。安装前校验大小与 SHA-256；AtomGit 另验证发布签名。','Projects and settings are preserved. Size and SHA-256 are checked; AtomGit also verifies release signatures.')}</Typography>
        {state.platform === 'macOS' ? <Typography variant="caption">{tr('Homebrew 用户也可继续使用 brew upgrade。','Homebrew installations can also use brew upgrade.')}</Typography> : null}
@@ -108,13 +108,13 @@ export default function EngineUpdate({children, open, onOpen, onClose, saveBefor
        {state.prepared && !busy ? <Button disabled={acting} onClick={()=>void action('discard')}>{tr('丢弃安装包','Discard package')}</Button> : null}
       </Stack></Collapse></Box>
       {state.phase === 'ready' ? <Typography variant="body2" color="text.secondary">{tr('安装包已通过校验，可以稍后安装。','Package verified. You can install it later.')}</Typography> : null}
-      {confirm ? <Alert severity="warning">{tr('安装将退出引擎。请确认所有已连接编辑器均已保存；当前页面会先保存修改，重启后自动尝试重新连接。Android 将打开系统安装器。','Installation exits the engine. Save all connected editors first. This page saves its changes and reconnects after restart. Android opens the system installer.')}</Alert> : null}
+      {confirm && state.linuxRepository ? <Alert severity="warning">{tr('请先保存作品。确认后将在引擎所在设备请求打开安装包，完成安装后请手动重启。','Save your work. The package opens on the engine desktop. Finish installation there and restart Dora manually.')}</Alert> : confirm ? <Alert severity="warning">{tr('安装将退出引擎。请确认所有已连接编辑器均已保存；当前页面会先保存修改，重启后自动尝试重新连接。Android 将打开系统安装器。','Installation exits the engine. Save all connected editors first. This page saves its changes and reconnects after restart. Android opens the system installer.')}</Alert> : null}
      </>}
     </Stack>
    </DialogContent>
    <DialogActions sx={{px:3, py:2, justifyContent:'space-between'}}>
     <Button disabled={acting || state?.phase === 'canceling' || state?.phase === 'installing'} onClick={()=>{ if(confirm) setConfirm(false); else if(canCancel) void action('cancel'); else if(state?.prepared) onClose(); else void action('check'); }}>{confirm ? tr('返回','Back') : canCancel ? tr('取消','Cancel') : state?.prepared ? tr('稍后安装','Later') : tr('重新检查','Check again')}</Button>
-    <Button variant="contained" disabled={acting || !!connectionError || !(state?.phase === 'ready' || (state?.comparison === -1 && state.canDownload))} onClick={()=>{ if(state?.phase === 'ready') { if(confirm) void action('install',{confirmed:true}); else setConfirm(true); } else void action('download'); }} sx={{bgcolor:Color.Theme,color:'#17130a','&:hover':{bgcolor:Color.Theme}}}>{state?.phase === 'ready' ? confirm ? tr('保存并确认安装','Save and install') : state.platform === 'Android' ? tr('打开系统安装器','Open system installer') : tr('安装并重启','Install and restart') : tr('下载更新','Download update')}</Button>
+    <Button variant="contained" disabled={acting || !!connectionError || !(state?.phase === 'ready' || (state?.comparison === -1 && state.canDownload))} onClick={()=>{ if(state?.phase === 'ready') { if(confirm) void action('install',{confirmed:true}); else setConfirm(true); } else void action('download'); }} sx={{bgcolor:Color.Theme,color:'#17130a','&:hover':{bgcolor:Color.Theme}}}>{state?.phase === 'ready' ? confirm ? tr('保存并确认安装','Save and install') : state.linuxRepository ? tr('打开安装包','Open package') : state.platform === 'Android' ? tr('打开系统安装器','Open system installer') : tr('安装并重启','Install and restart') : tr('下载更新','Download update')}</Button>
    </DialogActions>
   </Dialog>
  </>;

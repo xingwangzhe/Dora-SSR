@@ -69,135 +69,139 @@ ____exports.createUpdaterPanel = function() -- 8
 											Updater.checkForUpdates(index == 1 and "AtomGit" or "GitHub") -- 40
 										end -- 40
 									end -- 38
-									if disabled then -- 38
-										ImGui.BeginDisabled(sources) -- 42
-									else -- 42
-										sources() -- 42
-									end -- 42
-									if state.publishedAt then -- 42
-										ImGui.TextWrapped(((zh and "发布时间" or "Published") .. ": ") .. state.publishedAt) -- 43
+									if state.linuxRepository then -- 38
+										ImGui.TextWrapped("GitHub · " .. state.linuxRepository) -- 42
+									elseif disabled then -- 42
+										ImGui.BeginDisabled(sources) -- 43
+									else -- 43
+										sources() -- 43
 									end -- 43
-									if state.packageSize then -- 43
-										ImGui.TextDisabled(string.format("%.1f", state.packageSize / 1048576) .. " MiB") -- 44
+									if state.publishedAt then -- 43
+										ImGui.TextWrapped(((zh and "发布时间" or "Published") .. ": ") .. state.publishedAt) -- 44
 									end -- 44
-									if state.usedCache then -- 44
-										ImGui.TextWrapped(zh and "离线缓存结果，不作为新版本提示。请联网重新检查。" or "Offline cached result. Check again online to confirm availability.") -- 45
+									if state.packageSize then -- 44
+										ImGui.TextDisabled(string.format("%.1f", state.packageSize / 1048576) .. " MiB") -- 45
 									end -- 45
-									if state.source == "GitHub" and state.comparison == 0 then -- 45
-										ImGui.TextWrapped(zh and "GitHub 无法判断发布修订；如需修复，可在安装选项中重新下载。" or "GitHub cannot compare release revisions. Redownload under installation options.") -- 46
+									if state.usedCache then -- 45
+										ImGui.TextWrapped(zh and "离线缓存结果，不作为新版本提示。请联网重新检查。" or "Offline cached result. Check again online to confirm availability.") -- 46
 									end -- 46
-									if state.message ~= "" then -- 46
-										ImGui.TextWrapped(state.message) -- 47
+									if state.source == "GitHub" and state.comparison == 0 then -- 46
+										ImGui.TextWrapped(zh and "GitHub 无法判断发布修订；如需修复，可在安装选项中重新下载。" or "GitHub cannot compare release revisions. Redownload under installation options.") -- 47
 									end -- 47
-									if state.canIgnore and ImGui.Button( -- 47
-										zh and "忽略此版本" or "Ignore this version", -- 48
-										Vec2(-1, 32) -- 48
-									) then -- 48
-										if Updater.ignoreUpdate() then -- 48
-											node:removeFromParent(true) -- 49
-										end -- 49
-									end -- 49
-									if state.progress then -- 49
-										ImGui.TextWrapped(state.progress.message) -- 52
-										ImGui.ProgressBar( -- 53
-											state.progress.progress, -- 53
-											Vec2(-1, 22) -- 53
-										) -- 53
-									end -- 53
-									if state.releaseUrl and ImGui.Button( -- 53
-										zh and "查看发布说明" or "Release notes", -- 55
-										Vec2(-1, 32) -- 55
-									) then -- 55
-										App:openURL(state.releaseUrl) -- 55
-									end -- 55
-									if state.platform == "Linux" then -- 55
-										ImGui.TextWrapped(zh and "请在引擎所在设备通过 PPA / apt 更新：\nsudo apt update\nsudo apt install --only-upgrade dora-ssr" or "Update on the engine device via PPA / apt:\nsudo apt update\nsudo apt install --only-upgrade dora-ssr")
+									if state.message ~= "" then -- 47
+										ImGui.TextWrapped(state.message) -- 48
+									end -- 48
+									if state.canIgnore and ImGui.Button( -- 48
+										zh and "忽略此版本" or "Ignore this version", -- 49
+										Vec2(-1, 32) -- 49
+									) then -- 49
+										if Updater.ignoreUpdate() then -- 49
+											node:removeFromParent(true) -- 50
+										end -- 50
+									end -- 50
+									if state.progress then -- 50
+										ImGui.TextWrapped(state.progress.message) -- 53
+										ImGui.ProgressBar( -- 54
+											state.progress.progress, -- 54
+											Vec2(-1, 22) -- 54
+										) -- 54
+									end -- 54
+									if state.releaseUrl and ImGui.Button( -- 54
+										zh and "查看发布说明" or "Release notes", -- 56
+										Vec2(-1, 32) -- 56
+									) then -- 56
+										App:openURL(state.releaseUrl) -- 56
 									end -- 56
-									if ImGui.CollapsingHeader(zh and "安装选项与校验信息" or "Installation and verification") then -- 56
-										ImGui.TextWrapped(zh and "保留项目与设置。安装前验证文件大小和 SHA-256；AtomGit 同时验证发布签名。" or "Projects and settings are preserved. Size and SHA-256 are checked; AtomGit also verifies release signatures.") -- 58
-										if state.platform == "macOS" then -- 58
-											ImGui.TextWrapped(zh and "Homebrew 用户也可继续使用 brew upgrade。" or "Homebrew installations can also use brew upgrade.") -- 59
-										end -- 59
-										if state.windows and state.packagePlatform and not disabled then -- 59
-											local changed, choice = ImGui.Combo(zh and "图形后端" or "Graphics backend", backend, {"D3D12", "OpenGL"}) -- 61
-											if changed then -- 61
-												backend = choice -- 62
-											end -- 62
-											local target = windowsUpdatePlatform( -- 63
-												backend == 2 and "wgl" or "d3d12", -- 63
-												__TS__StringEndsWith(state.packagePlatform, "-msi") -- 63
-											) -- 63
-											if target ~= state.packagePlatform and state.canDownload and ImGui.Button(zh and "下载切换版本" or "Download selected backend") then -- 63
-												Updater.downloadUpdate(target) -- 64
-											end -- 64
-										end -- 64
-										if state.canDownload and state.comparison == 0 and ImGui.Button(zh and "重新下载安装包" or "Redownload package") then -- 64
-											Updater.downloadUpdate() -- 66
-										end -- 66
-										if state.prepared and state.phase ~= "installing" and ImGui.Button(zh and "丢弃安装包" or "Discard package") then -- 66
-											confirm = false -- 67
-											Updater.discardPrepared() -- 67
+									if state.platform == "Linux" and not state.linuxRepository then -- 56
+										ImGui.TextWrapped(zh and "请通过原安装渠道更新，或从发布页面下载对应的 AppImage。" or "Update through your original package source or download the matching AppImage from Releases.") -- 57
+									end -- 57
+									if ImGui.CollapsingHeader(zh and "安装选项与校验信息" or "Installation and verification") then -- 57
+										ImGui.TextWrapped(zh and "保留项目与设置。安装前验证文件大小和 SHA-256；AtomGit 同时验证发布签名。" or "Projects and settings are preserved. Size and SHA-256 are checked; AtomGit also verifies release signatures.") -- 59
+										if state.platform == "macOS" then -- 59
+											ImGui.TextWrapped(zh and "Homebrew 用户也可继续使用 brew upgrade。" or "Homebrew installations can also use brew upgrade.") -- 60
+										end -- 60
+										if state.windows and state.packagePlatform and not disabled then -- 60
+											local changed, choice = ImGui.Combo(zh and "图形后端" or "Graphics backend", backend, {"D3D12", "OpenGL"}) -- 62
+											if changed then -- 62
+												backend = choice -- 63
+											end -- 63
+											local target = windowsUpdatePlatform( -- 64
+												backend == 2 and "wgl" or "d3d12", -- 64
+												__TS__StringEndsWith(state.packagePlatform, "-msi") -- 64
+											) -- 64
+											if target ~= state.packagePlatform and state.canDownload and ImGui.Button(zh and "下载切换版本" or "Download selected backend") then -- 64
+												Updater.downloadUpdate(target) -- 65
+											end -- 65
+										end -- 65
+										if state.canDownload and state.comparison == 0 and ImGui.Button(zh and "重新下载安装包" or "Redownload package") then -- 65
+											Updater.downloadUpdate() -- 67
 										end -- 67
-									end -- 67
-									if confirm then -- 67
-										ImGui.TextWrapped(zh and "请先保存作品。确认后将退出并重启引擎，Android 将打开系统安装器。" or "Save your work first. Installation exits and restarts the engine, or opens the Android installer.") -- 69
-									end -- 69
+										if state.prepared and state.phase ~= "installing" and ImGui.Button(zh and "丢弃安装包" or "Discard package") then -- 67
+											confirm = false -- 68
+											Updater.discardPrepared() -- 68
+										end -- 68
+									end -- 68
+									if confirm and state.linuxRepository then -- 68
+										ImGui.TextWrapped(zh and "请先保存作品。确认后将请求桌面打开安装包，完成安装后请手动重启引擎。" or "Save your work. Open the package on the engine desktop, finish installation and restart Dora manually.") -- 70
+									elseif confirm then -- 70
+										ImGui.TextWrapped(zh and "请先保存作品。确认后将退出并重启引擎，Android 将打开系统安装器。" or "Save your work first. Installation exits and restarts the engine, or opens the Android installer.") -- 71
+									end -- 71
 								end -- 24
 							) -- 24
-							ImGui.Separator() -- 71
-							local cancelable = state.phase == "checking" or state.phase == "downloading" -- 72
-							if ImGui.Button( -- 72
-								confirm and (zh and "返回" or "Back") or (cancelable and (zh and "取消" or "Cancel") or (state.prepared and (zh and "稍后安装" or "Later") or (zh and "重新检查" or "Check again"))), -- 73
-								Vec2((width - 52) / 2, 40) -- 73
-							) then -- 73
-								if confirm then -- 73
-									confirm = false -- 74
-								elseif cancelable then -- 74
-									Updater.cancelOperation() -- 75
-								elseif state.prepared then -- 75
-									node:removeFromParent(true) -- 76
-								else -- 76
-									Updater.checkForUpdates() -- 77
-								end -- 77
-							end -- 77
-							ImGui.SameLine() -- 79
-							local function action() -- 80
-								if ImGui.Button( -- 80
-									state.prepared and (confirm and (zh and "确认安装" or "Confirm install") or (zh and "安装并重启" or "Install and restart")) or (zh and "下载更新" or "Download update"), -- 81
-									Vec2((width - 52) / 2, 40) -- 81
-								) then -- 81
-									if state.prepared then -- 81
-										if confirm then -- 81
-											confirm = false -- 82
-											Updater.installUpdate(true) -- 82
-										else -- 82
-											confirm = true -- 82
-										end -- 82
-									else -- 82
-										Updater.downloadUpdate() -- 83
-									end -- 83
-								end -- 83
-							end -- 80
-							if state.comparison == -1 and state.canDownload or state.phase == "ready" then -- 80
-								ImGui.PushStyleColor( -- 86
-									"Button", -- 86
-									App.themeColor, -- 86
-									function() return ImGui.PushStyleColor( -- 86
-										"Text", -- 86
-										Color(4279702282), -- 86
-										action -- 86
-									) end -- 86
-								) -- 86
-							else -- 86
-								ImGui.BeginDisabled(action) -- 87
-							end -- 87
+							ImGui.Separator() -- 73
+							local cancelable = state.phase == "checking" or state.phase == "downloading" -- 74
+							if ImGui.Button( -- 74
+								confirm and (zh and "返回" or "Back") or (cancelable and (zh and "取消" or "Cancel") or (state.prepared and (zh and "稍后安装" or "Later") or (zh and "重新检查" or "Check again"))), -- 75
+								Vec2((width - 52) / 2, 40) -- 75
+							) then -- 75
+								if confirm then -- 75
+									confirm = false -- 76
+								elseif cancelable then -- 76
+									Updater.cancelOperation() -- 77
+								elseif state.prepared then -- 77
+									node:removeFromParent(true) -- 78
+								else -- 78
+									Updater.checkForUpdates() -- 79
+								end -- 79
+							end -- 79
+							ImGui.SameLine() -- 81
+							local function action() -- 82
+								if ImGui.Button( -- 82
+									state.prepared and (confirm and (zh and "确认安装" or "Confirm install") or (state.linuxRepository and (zh and "打开安装包" or "Open package") or (zh and "安装并重启" or "Install and restart"))) or (zh and "下载更新" or "Download update"), -- 83
+									Vec2((width - 52) / 2, 40) -- 83
+								) then -- 83
+									if state.prepared then -- 83
+										if confirm then -- 83
+											confirm = false -- 84
+											Updater.installUpdate(true) -- 84
+										else -- 84
+											confirm = true -- 84
+										end -- 84
+									else -- 84
+										Updater.downloadUpdate() -- 85
+									end -- 85
+								end -- 85
+							end -- 82
+							if state.comparison == -1 and state.canDownload or state.phase == "ready" then -- 82
+								ImGui.PushStyleColor( -- 88
+									"Button", -- 88
+									App.themeColor, -- 88
+									function() return ImGui.PushStyleColor( -- 88
+										"Text", -- 88
+										Color(4279702282), -- 88
+										action -- 88
+									) end -- 88
+								) -- 88
+							else -- 88
+								ImGui.BeginDisabled(action) -- 89
+							end -- 89
 						end -- 21
 					) -- 21
 				end -- 20
 			) end -- 20
 		) -- 20
-		return false -- 90
+		return false -- 92
 	end) -- 14
-	return node -- 92
+	return node -- 94
 end -- 8
 return ____exports -- 8

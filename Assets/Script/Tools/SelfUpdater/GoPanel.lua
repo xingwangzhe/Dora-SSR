@@ -172,21 +172,27 @@ ____exports.createGoUpdaterPanel = function(onClosed) -- 32
 				end -- 63
 			end -- 63
 		end -- 63
-		local ____confirm_5 -- 64
-		if confirm then -- 64
-			____confirm_5 = zh and "请先保存作品。确认后安装并重启；Android 将打开系统安装器。" or "Save your work first. Installation restarts the engine or opens the Android installer." -- 64
+		local ____temp_6 -- 64
+		if confirm and state.linuxRepository then -- 64
+			____temp_6 = zh and "请先保存作品。在引擎所在设备完成安装后，手动重启引擎。" or "Save your work. Finish installation on the engine desktop and restart Dora manually." -- 64
 		else -- 64
-			local ____state_usedCache_4 -- 64
-			if state.usedCache then -- 64
-				____state_usedCache_4 = zh and "当前为离线缓存结果，请联网重新检查。" or "Offline cached result. Check again online." -- 64
+			local ____confirm_5 -- 64
+			if confirm then -- 64
+				____confirm_5 = zh and "请先保存作品。确认后安装并重启；Android 将打开系统安装器。" or "Save your work first. Installation restarts the engine or opens the Android installer." -- 64
 			else -- 64
-				local ____opt_2 = state.progress -- 64
-				____state_usedCache_4 = ____opt_2 and ____opt_2.message or state.message -- 64
+				local ____state_usedCache_4 -- 64
+				if state.usedCache then -- 64
+					____state_usedCache_4 = zh and "当前为离线缓存结果，请联网重新检查。" or "Offline cached result. Check again online." -- 64
+				else -- 64
+					local ____opt_2 = state.progress -- 64
+					____state_usedCache_4 = ____opt_2 and ____opt_2.message or state.message -- 64
+				end -- 64
+				____confirm_5 = ____state_usedCache_4 -- 64
 			end -- 64
-			____confirm_5 = ____state_usedCache_4 -- 64
+			____temp_6 = ____confirm_5 -- 64
 		end -- 64
-		local message = ____confirm_5 -- 64
-		local messageHeight = message ~= "" and 100 or 0 -- 66
+		local message = ____temp_6 -- 64
+		local messageHeight = message ~= "" and (state.linuxRepository and 160 or 100) or 0 -- 66
 		contentHeight = 180 + messageHeight -- 67
 		if state.releaseUrl then -- 67
 			contentHeight = contentHeight + 48 -- 68
@@ -229,9 +235,9 @@ ____exports.createGoUpdaterPanel = function(onClosed) -- 32
 				top = top + 100 -- 82
 			end -- 82
 			local repairTop = top -- 83
-			local ____toNode_15 = toNode -- 84
-			local ____React_createElement_14 = React.createElement -- 84
-			local ____array_13 = __TS__SparseArrayNew( -- 84
+			local ____toNode_17 = toNode -- 84
+			local ____React_createElement_16 = React.createElement -- 84
+			local ____array_15 = __TS__SparseArrayNew( -- 84
 				"node", -- 84
 				{ -- 84
 					width = contentWidth, -- 84
@@ -244,384 +250,394 @@ ____exports.createGoUpdaterPanel = function(onClosed) -- 32
 				text(state.targetVersion or "—", 30, 24), -- 86
 				text(((zh and "当前版本" or "Installed") .. " ") .. state.currentVersion, 70, 12, 11055037), -- 87
 				text( -- 88
-					state.platform .. (state.packageSize and (" · " .. string.format("%.1f", state.packageSize / 1048576)) .. " MiB" or ""), -- 88
+					(state.packagePlatform or state.platform) .. (state.packageSize and (" · " .. string.format("%.1f", state.packageSize / 1048576)) .. " MiB" or ""), -- 88
 					96, -- 88
 					12, -- 88
 					11055037 -- 88
-				), -- 88
-				React.createElement( -- 88
-					MobileChoiceButton, -- 89
-					{ -- 89
-						tag = "engine-update-source-atomgit", -- 89
-						renderOrder = 0, -- 89
-						x = 0, -- 89
-						y = contentHeight - 165, -- 89
-						width = (contentWidth - 10) / 2, -- 89
-						text = "AtomGit", -- 89
-						selected = state.source == "AtomGit", -- 89
-						disabled = busy or state.prepared, -- 89
-						onTapped = click(function() -- 89
-							Updater.checkForUpdates("AtomGit") -- 89
-						end) -- 89
-					} -- 89
-				), -- 89
-				React.createElement( -- 89
-					MobileChoiceButton, -- 90
-					{ -- 90
-						tag = "engine-update-source-github", -- 90
-						renderOrder = 0, -- 90
-						x = 10 + (contentWidth - 10) / 2, -- 90
-						y = contentHeight - 165, -- 90
-						width = (contentWidth - 10) / 2, -- 90
-						text = "GitHub", -- 90
-						selected = state.source == "GitHub", -- 90
-						disabled = busy or state.prepared, -- 90
-						onTapped = click(function() -- 90
-							Updater.checkForUpdates("GitHub") -- 90
-						end) -- 90
-					} -- 90
-				) -- 90
-			) -- 90
-			local ____temp_6 -- 91
-			if messageHeight > 0 then -- 91
-				____temp_6 = text(message, 180, 12, 11055037) -- 91
-			else -- 91
-				____temp_6 = nil -- 91
+				) -- 88
+			) -- 88
+			local ____state_linuxRepository_7 -- 89
+			if state.linuxRepository then -- 89
+				____state_linuxRepository_7 = text("GitHub · " .. state.linuxRepository, 132, 13) -- 89
+			else -- 89
+				____state_linuxRepository_7 = React.createElement( -- 89
+					"node", -- 89
+					nil, -- 89
+					React.createElement( -- 89
+						MobileChoiceButton, -- 90
+						{ -- 90
+							tag = "engine-update-source-atomgit", -- 90
+							renderOrder = 0, -- 90
+							x = 0, -- 90
+							y = contentHeight - 165, -- 90
+							width = (contentWidth - 10) / 2, -- 90
+							text = "AtomGit", -- 90
+							selected = state.source == "AtomGit", -- 90
+							disabled = busy or state.prepared, -- 90
+							onTapped = click(function() -- 90
+								Updater.checkForUpdates("AtomGit") -- 90
+							end) -- 90
+						} -- 90
+					), -- 90
+					React.createElement( -- 90
+						MobileChoiceButton, -- 91
+						{ -- 91
+							tag = "engine-update-source-github", -- 91
+							renderOrder = 0, -- 91
+							x = 10 + (contentWidth - 10) / 2, -- 91
+							y = contentHeight - 165, -- 91
+							width = (contentWidth - 10) / 2, -- 91
+							text = "GitHub", -- 91
+							selected = state.source == "GitHub", -- 91
+							disabled = busy or state.prepared, -- 91
+							onTapped = click(function() -- 91
+								Updater.checkForUpdates("GitHub") -- 91
+							end) -- 91
+						} -- 91
+					) -- 91
+				) -- 91
 			end -- 91
-			__TS__SparseArrayPush(____array_13, ____temp_6) -- 91
-			local ____state_progress_7 -- 92
-			if state.progress then -- 92
-				____state_progress_7 = React.createElement(NativeDownloadProgress, { -- 92
-					x = 0, -- 92
-					y = contentHeight - 248, -- 92
-					width = contentWidth, -- 92
-					progress = state.progress.progress, -- 92
-					renderOrder = 0 -- 92
-				}) -- 92
-			else -- 92
-				____state_progress_7 = nil -- 92
-			end -- 92
-			__TS__SparseArrayPush(____array_13, ____state_progress_7) -- 92
-			local ____state_releaseUrl_8 -- 93
-			if state.releaseUrl then -- 93
-				____state_releaseUrl_8 = React.createElement( -- 93
-					MobileButton, -- 93
-					{ -- 93
-						renderOrder = 0, -- 93
-						tag = "engine-update-notes", -- 93
-						x = 0, -- 93
-						y = contentHeight - notesTop - 36, -- 93
-						width = contentWidth, -- 93
-						height = 36, -- 93
-						fontSize = 13, -- 93
-						text = zh and "查看发布说明" or "Release notes", -- 93
-						onTapped = function() return App:openURL(state.releaseUrl) end -- 93
-					} -- 93
-				) -- 93
+			__TS__SparseArrayPush(____array_15, ____state_linuxRepository_7) -- 91
+			local ____temp_8 -- 93
+			if messageHeight > 0 then -- 93
+				____temp_8 = text(message, 180, 12, 11055037) -- 93
 			else -- 93
-				____state_releaseUrl_8 = nil -- 93
+				____temp_8 = nil -- 93
 			end -- 93
-			__TS__SparseArrayPush( -- 93
-				____array_13, -- 93
-				____state_releaseUrl_8, -- 93
-				React.createElement( -- 93
-					MobileButton, -- 94
-					{ -- 94
-						renderOrder = 0, -- 94
-						tag = "engine-update-details", -- 94
-						x = 0, -- 94
-						y = contentHeight - detailTop - 34, -- 94
-						width = contentWidth, -- 94
-						height = 34, -- 94
-						fontSize = 12, -- 94
-						text = details and (zh and "收起安装信息" or "Hide installation info") or (zh and "安装选项与校验信息" or "Installation and verification"), -- 94
-						onTapped = click(function() -- 94
-							details = not details -- 94
-						end) -- 94
-					} -- 94
-				) -- 94
-			) -- 94
-			local ____state_canIgnore_9 -- 95
-			if state.canIgnore then -- 95
-				____state_canIgnore_9 = React.createElement( -- 95
+			__TS__SparseArrayPush(____array_15, ____temp_8) -- 93
+			local ____state_progress_9 -- 94
+			if state.progress then -- 94
+				____state_progress_9 = React.createElement(NativeDownloadProgress, { -- 94
+					x = 0, -- 94
+					y = contentHeight - 248, -- 94
+					width = contentWidth, -- 94
+					progress = state.progress.progress, -- 94
+					renderOrder = 0 -- 94
+				}) -- 94
+			else -- 94
+				____state_progress_9 = nil -- 94
+			end -- 94
+			__TS__SparseArrayPush(____array_15, ____state_progress_9) -- 94
+			local ____state_releaseUrl_10 -- 95
+			if state.releaseUrl then -- 95
+				____state_releaseUrl_10 = React.createElement( -- 95
 					MobileButton, -- 95
 					{ -- 95
 						renderOrder = 0, -- 95
-						tag = "engine-update-ignore", -- 95
+						tag = "engine-update-notes", -- 95
 						x = 0, -- 95
-						y = contentHeight - ignoreTop - 34, -- 95
+						y = contentHeight - notesTop - 36, -- 95
 						width = contentWidth, -- 95
-						height = 34, -- 95
-						fontSize = 12, -- 95
-						text = zh and "忽略此版本" or "Ignore this version", -- 95
-						onTapped = function() -- 95
-							if Updater.ignoreUpdate() then -- 95
-								close() -- 95
-							end -- 95
-						end -- 95
+						height = 36, -- 95
+						fontSize = 13, -- 95
+						text = zh and "查看发布说明" or "Release notes", -- 95
+						onTapped = function() return App:openURL(state.releaseUrl) end -- 95
 					} -- 95
 				) -- 95
 			else -- 95
-				____state_canIgnore_9 = nil -- 95
+				____state_releaseUrl_10 = nil -- 95
 			end -- 95
-			__TS__SparseArrayPush(____array_13, ____state_canIgnore_9) -- 95
-			local ____details_10 -- 96
-			if details then -- 96
-				____details_10 = text(state.platform == "Linux" and "sudo apt update\nsudo apt install --only-upgrade dora-ssr" or (zh and "项目和设置保留。安装前校验大小、SHA-256；AtomGit 另验证发布签名。\nmacOS 的 Homebrew 用户也可使用 brew upgrade。" or "Projects and settings are preserved. Package size, SHA-256 and AtomGit signatures are verified.\nHomebrew users can also use brew upgrade."), descriptionTop, 12, 11055037)
-			else -- 96
-				____details_10 = nil -- 96
-			end -- 96
-			__TS__SparseArrayPush(____array_13, ____details_10) -- 96
-			local ____temp_11 -- 97
-			if details and state.windows and state.canDownload and state.packagePlatform then -- 97
-				____temp_11 = React.createElement( -- 97
-					"node", -- 97
-					nil, -- 97
-					React.createElement( -- 97
-						MobileButton, -- 98
-						{ -- 98
-							renderOrder = 0, -- 98
-							tag = "engine-update-d3d12", -- 98
-							x = 0, -- 98
-							y = contentHeight - graphicsTop - 40, -- 98
-							width = contentWidth, -- 98
-							height = 40, -- 98
-							fontSize = 13, -- 98
-							text = zh and "下载 D3D12 图形版本" or "Download D3D12 backend", -- 98
-							onTapped = click(function() -- 98
-								Updater.downloadUpdate(windowsUpdatePlatform( -- 98
-									"d3d12", -- 98
-									__TS__StringEndsWith(state.packagePlatform, "-msi") -- 98
-								)) -- 98
-							end) -- 98
-						} -- 98
-					), -- 98
-					React.createElement( -- 98
-						MobileButton, -- 99
-						{ -- 99
-							renderOrder = 0, -- 99
-							tag = "engine-update-opengl", -- 99
-							x = 0, -- 99
-							y = contentHeight - graphicsTop - 90, -- 99
-							width = contentWidth, -- 99
-							height = 40, -- 99
-							fontSize = 13, -- 99
-							text = zh and "下载 OpenGL 兼容版本" or "Download OpenGL backend", -- 99
-							onTapped = click(function() -- 99
-								Updater.downloadUpdate(windowsUpdatePlatform( -- 99
-									"wgl", -- 99
-									__TS__StringEndsWith(state.packagePlatform, "-msi") -- 99
-								)) -- 99
-							end) -- 99
-						} -- 99
-					) -- 99
-				) -- 99
-			else -- 99
-				____temp_11 = nil -- 100
-			end -- 100
-			__TS__SparseArrayPush(____array_13, ____temp_11) -- 100
-			local ____temp_12 -- 101
-			if details and (state.canDownload and state.comparison == 0 or state.prepared) then -- 101
-				____temp_12 = React.createElement( -- 101
-					MobileButton, -- 101
-					{ -- 101
-						renderOrder = 0, -- 101
-						tag = "engine-update-repair", -- 101
-						x = 0, -- 101
-						y = contentHeight - repairTop - 40, -- 101
-						width = contentWidth, -- 101
-						height = 40, -- 101
-						fontSize = 13, -- 101
-						text = state.prepared and (zh and "丢弃安装包" or "Discard package") or (zh and "重新下载安装包" or "Redownload package"), -- 101
-						onTapped = click(function() -- 101
-							if state.prepared then -- 101
-								confirm = false -- 101
-								Updater.discardPrepared() -- 101
-							else -- 101
-								Updater.downloadUpdate() -- 101
-							end -- 101
-						end) -- 101
-					} -- 101
+			__TS__SparseArrayPush( -- 95
+				____array_15, -- 95
+				____state_releaseUrl_10, -- 95
+				React.createElement( -- 95
+					MobileButton, -- 96
+					{ -- 96
+						renderOrder = 0, -- 96
+						tag = "engine-update-details", -- 96
+						x = 0, -- 96
+						y = contentHeight - detailTop - 34, -- 96
+						width = contentWidth, -- 96
+						height = 34, -- 96
+						fontSize = 12, -- 96
+						text = details and (zh and "收起安装信息" or "Hide installation info") or (zh and "安装选项与校验信息" or "Installation and verification"), -- 96
+						onTapped = click(function() -- 96
+							details = not details -- 96
+						end) -- 96
+					} -- 96
+				) -- 96
+			) -- 96
+			local ____state_canIgnore_11 -- 97
+			if state.canIgnore then -- 97
+				____state_canIgnore_11 = React.createElement( -- 97
+					MobileButton, -- 97
+					{ -- 97
+						renderOrder = 0, -- 97
+						tag = "engine-update-ignore", -- 97
+						x = 0, -- 97
+						y = contentHeight - ignoreTop - 34, -- 97
+						width = contentWidth, -- 97
+						height = 34, -- 97
+						fontSize = 12, -- 97
+						text = zh and "忽略此版本" or "Ignore this version", -- 97
+						onTapped = function() -- 97
+							if Updater.ignoreUpdate() then -- 97
+								close() -- 97
+							end -- 97
+						end -- 97
+					} -- 97
+				) -- 97
+			else -- 97
+				____state_canIgnore_11 = nil -- 97
+			end -- 97
+			__TS__SparseArrayPush(____array_15, ____state_canIgnore_11) -- 97
+			local ____details_12 -- 98
+			if details then -- 98
+				____details_12 = text(state.platform == "Linux" and not state.linuxRepository and (zh and "请通过原安装渠道更新，或下载相应的 AppImage。" or "Update through the original package source or download the matching AppImage.") or (zh and "项目和设置保留。安装前校验大小、SHA-256；AtomGit 另验证发布签名。\nmacOS 的 Homebrew 用户也可使用 brew upgrade。" or "Projects and settings are preserved. Package size, SHA-256 and AtomGit signatures are verified.\nHomebrew users can also use brew upgrade."), descriptionTop, 12, 11055037) -- 98
+			else -- 98
+				____details_12 = nil -- 98
+			end -- 98
+			__TS__SparseArrayPush(____array_15, ____details_12) -- 98
+			local ____temp_13 -- 99
+			if details and state.windows and state.canDownload and state.packagePlatform then -- 99
+				____temp_13 = React.createElement( -- 99
+					"node", -- 99
+					nil, -- 99
+					React.createElement( -- 99
+						MobileButton, -- 100
+						{ -- 100
+							renderOrder = 0, -- 100
+							tag = "engine-update-d3d12", -- 100
+							x = 0, -- 100
+							y = contentHeight - graphicsTop - 40, -- 100
+							width = contentWidth, -- 100
+							height = 40, -- 100
+							fontSize = 13, -- 100
+							text = zh and "下载 D3D12 图形版本" or "Download D3D12 backend", -- 100
+							onTapped = click(function() -- 100
+								Updater.downloadUpdate(windowsUpdatePlatform( -- 100
+									"d3d12", -- 100
+									__TS__StringEndsWith(state.packagePlatform, "-msi") -- 100
+								)) -- 100
+							end) -- 100
+						} -- 100
+					), -- 100
+					React.createElement( -- 100
+						MobileButton, -- 101
+						{ -- 101
+							renderOrder = 0, -- 101
+							tag = "engine-update-opengl", -- 101
+							x = 0, -- 101
+							y = contentHeight - graphicsTop - 90, -- 101
+							width = contentWidth, -- 101
+							height = 40, -- 101
+							fontSize = 13, -- 101
+							text = zh and "下载 OpenGL 兼容版本" or "Download OpenGL backend", -- 101
+							onTapped = click(function() -- 101
+								Updater.downloadUpdate(windowsUpdatePlatform( -- 101
+									"wgl", -- 101
+									__TS__StringEndsWith(state.packagePlatform, "-msi") -- 101
+								)) -- 101
+							end) -- 101
+						} -- 101
+					) -- 101
 				) -- 101
 			else -- 101
-				____temp_12 = nil -- 101
-			end -- 101
-			__TS__SparseArrayPush(____array_13, ____temp_12) -- 101
-			local body = ____toNode_15(____React_createElement_14(__TS__SparseArraySpread(____array_13))) -- 84
-			if body ~= nil then -- 84
-				body:addTo(scroll.view) -- 103
+				____temp_13 = nil -- 102
+			end -- 102
+			__TS__SparseArrayPush(____array_15, ____temp_13) -- 102
+			local ____temp_14 -- 103
+			if details and (state.canDownload and state.comparison == 0 or state.prepared) then -- 103
+				____temp_14 = React.createElement( -- 103
+					MobileButton, -- 103
+					{ -- 103
+						renderOrder = 0, -- 103
+						tag = "engine-update-repair", -- 103
+						x = 0, -- 103
+						y = contentHeight - repairTop - 40, -- 103
+						width = contentWidth, -- 103
+						height = 40, -- 103
+						fontSize = 13, -- 103
+						text = state.prepared and (zh and "丢弃安装包" or "Discard package") or (zh and "重新下载安装包" or "Redownload package"), -- 103
+						onTapped = click(function() -- 103
+							if state.prepared then -- 103
+								confirm = false -- 103
+								Updater.discardPrepared() -- 103
+							else -- 103
+								Updater.downloadUpdate() -- 103
+							end -- 103
+						end) -- 103
+					} -- 103
+				) -- 103
+			else -- 103
+				____temp_14 = nil -- 103
 			end -- 103
-			scroll.offset = Vec2( -- 103
-				0, -- 103
-				math.min(maxScroll, offset and offset.y or 0) -- 103
-			) -- 103
-			return scroll -- 104
+			__TS__SparseArrayPush(____array_15, ____temp_14) -- 103
+			local body = ____toNode_17(____React_createElement_16(__TS__SparseArraySpread(____array_15))) -- 84
+			if body ~= nil then -- 84
+				body:addTo(scroll.view) -- 105
+			end -- 105
+			scroll.offset = Vec2( -- 105
+				0, -- 105
+				math.min(maxScroll, offset and offset.y or 0) -- 105
+			) -- 105
+			return scroll -- 106
 		end -- 72
-		local ____toNode_25 = toNode -- 106
-		local ____React_createElement_24 = React.createElement -- 106
-		local ____React_createElement_result_23 = React.createElement( -- 106
-			"node", -- 106
-			{ -- 106
-				x = -App.visualSize.width / 2, -- 106
-				y = -App.visualSize.height / 2, -- 106
-				width = App.visualSize.width, -- 106
-				height = App.visualSize.height, -- 106
-				anchorX = 0, -- 106
-				anchorY = 0, -- 106
-				touchEnabled = true, -- 106
-				swallowTouches = true -- 106
-			}, -- 106
-			React.createElement( -- 106
-				"draw-node", -- 106
-				{renderOrder = 0}, -- 106
-				React.createElement("rect-shape", { -- 106
-					width = App.visualSize.width, -- 106
-					height = App.visualSize.height, -- 106
-					centerX = App.visualSize.width / 2, -- 106
-					centerY = App.visualSize.height / 2, -- 106
-					fillColor = 2953250826 -- 106
-				}) -- 106
-			) -- 106
-		) -- 106
-		local ____React_createElement_22 = React.createElement -- 106
-		local ____array_21 = __TS__SparseArrayNew( -- 106
-			"node", -- 106
-			{ -- 106
-				x = x, -- 106
-				y = y, -- 106
-				width = width, -- 106
-				height = height, -- 106
-				anchorX = 0, -- 106
-				anchorY = 0, -- 106
-				touchEnabled = true, -- 106
-				swallowTouches = true -- 106
-			}, -- 106
-			React.createElement(MobilePanelSurface, {width = width, height = height, renderOrder = 0}), -- 106
-			React.createElement("label", { -- 106
-				x = 22, -- 106
-				y = height - 20, -- 106
-				anchorX = 0, -- 106
-				anchorY = 1, -- 106
-				fontName = "sarasa-mono-sc-regular", -- 106
-				fontSize = 20, -- 106
-				renderOrder = 0, -- 106
-				text = zh and "引擎更新" or "Engine update", -- 106
-				color3 = 16052712 -- 106
-			}), -- 106
-			React.createElement(MobileButton, { -- 106
-				renderOrder = 0, -- 106
-				tag = "engine-update-close", -- 106
-				x = width - 64, -- 106
-				y = height - 62, -- 106
-				width = 44, -- 106
-				height = 40, -- 106
-				text = "×", -- 106
-				onTapped = close -- 106
-			}), -- 106
-			React.createElement("custom-node", {x = width / 2, y = 86 + viewHeight / 2, onCreate = scrollNode}), -- 106
-			React.createElement( -- 106
-				MobileButton, -- 115
-				{ -- 115
-					renderOrder = 0, -- 115
-					tag = "engine-update-secondary", -- 115
-					x = 22, -- 115
-					y = 24, -- 115
-					width = (width - 56) / 2, -- 115
-					height = 48, -- 115
-					fontSize = 14, -- 115
-					text = confirm and (zh and "返回" or "Back") or (state.prepared and (zh and "稍后安装" or "Later") or (busy and (zh and "取消" or "Cancel") or (zh and "重新检查" or "Check again"))), -- 115
-					onTapped = click(function() -- 115
-						if confirm then -- 115
-							confirm = false -- 115
-						elseif state.prepared then -- 115
-							close() -- 115
-						elseif busy then -- 115
-							Updater.cancelOperation() -- 115
-						else -- 115
-							Updater.checkForUpdates() -- 115
-						end -- 115
-					end) -- 115
-				} -- 115
-			) -- 115
-		) -- 115
-		local ____temp_20 -- 116
-		if state.comparison == -1 and state.canDownload or state.phase == "ready" then -- 116
-			____temp_20 = React.createElement( -- 116
-				MobileButton, -- 116
-				{ -- 116
-					renderOrder = 0, -- 116
-					tag = "engine-update-primary", -- 116
-					x = 34 + (width - 56) / 2, -- 116
-					y = 24, -- 116
-					width = (width - 56) / 2, -- 116
-					height = 48, -- 116
-					primary = true, -- 116
-					fontSize = 14, -- 116
-					text = state.prepared and (confirm and (zh and "确认安装" or "Confirm install") or (state.platform == "Android" and (zh and "打开安装器" or "Open installer") or (zh and "安装并重启" or "Install & restart"))) or (zh and "下载更新" or "Download update"), -- 116
-					onTapped = click(function() -- 116
-						if state.prepared then -- 116
-							if confirm then -- 116
-								confirm = false -- 116
-								Updater.installUpdate(true) -- 116
-							else -- 116
-								confirm = true -- 116
-							end -- 116
-						else -- 116
-							Updater.downloadUpdate() -- 116
-						end -- 116
-					end) -- 116
-				} -- 116
-			) -- 116
-		else -- 116
-			____temp_20 = nil -- 116
-		end -- 116
-		__TS__SparseArrayPush(____array_21, ____temp_20) -- 116
-		local scene = ____toNode_25(____React_createElement_24( -- 106
-			"node", -- 106
-			nil, -- 106
-			____React_createElement_result_23, -- 106
-			____React_createElement_22(__TS__SparseArraySpread(____array_21)) -- 106
-		)) -- 106
-		if scene ~= nil then -- 106
-			scene:addTo(host) -- 119
-		end -- 119
-	end -- 44
-	host:schedule(function() -- 121
-		if serial ~= Updater.getState().serial then -- 121
-			render() -- 121
+		local ____toNode_27 = toNode -- 108
+		local ____React_createElement_26 = React.createElement -- 108
+		local ____React_createElement_result_25 = React.createElement( -- 108
+			"node", -- 108
+			{ -- 108
+				x = -App.visualSize.width / 2, -- 108
+				y = -App.visualSize.height / 2, -- 108
+				width = App.visualSize.width, -- 108
+				height = App.visualSize.height, -- 108
+				anchorX = 0, -- 108
+				anchorY = 0, -- 108
+				touchEnabled = true, -- 108
+				swallowTouches = true -- 108
+			}, -- 108
+			React.createElement( -- 108
+				"draw-node", -- 108
+				{renderOrder = 0}, -- 108
+				React.createElement("rect-shape", { -- 108
+					width = App.visualSize.width, -- 108
+					height = App.visualSize.height, -- 108
+					centerX = App.visualSize.width / 2, -- 108
+					centerY = App.visualSize.height / 2, -- 108
+					fillColor = 2953250826 -- 108
+				}) -- 108
+			) -- 108
+		) -- 108
+		local ____React_createElement_24 = React.createElement -- 108
+		local ____array_23 = __TS__SparseArrayNew( -- 108
+			"node", -- 108
+			{ -- 108
+				x = x, -- 108
+				y = y, -- 108
+				width = width, -- 108
+				height = height, -- 108
+				anchorX = 0, -- 108
+				anchorY = 0, -- 108
+				touchEnabled = true, -- 108
+				swallowTouches = true -- 108
+			}, -- 108
+			React.createElement(MobilePanelSurface, {width = width, height = height, renderOrder = 0}), -- 108
+			React.createElement("label", { -- 108
+				x = 22, -- 108
+				y = height - 20, -- 108
+				anchorX = 0, -- 108
+				anchorY = 1, -- 108
+				fontName = "sarasa-mono-sc-regular", -- 108
+				fontSize = 20, -- 108
+				renderOrder = 0, -- 108
+				text = zh and "引擎更新" or "Engine update", -- 108
+				color3 = 16052712 -- 108
+			}), -- 108
+			React.createElement(MobileButton, { -- 108
+				renderOrder = 0, -- 108
+				tag = "engine-update-close", -- 108
+				x = width - 64, -- 108
+				y = height - 62, -- 108
+				width = 44, -- 108
+				height = 40, -- 108
+				text = "×", -- 108
+				onTapped = close -- 108
+			}), -- 108
+			React.createElement("custom-node", {x = width / 2, y = 86 + viewHeight / 2, onCreate = scrollNode}), -- 108
+			React.createElement( -- 108
+				MobileButton, -- 117
+				{ -- 117
+					renderOrder = 0, -- 117
+					tag = "engine-update-secondary", -- 117
+					x = 22, -- 117
+					y = 24, -- 117
+					width = (width - 56) / 2, -- 117
+					height = 48, -- 117
+					fontSize = 14, -- 117
+					text = confirm and (zh and "返回" or "Back") or (state.prepared and (zh and "稍后安装" or "Later") or (busy and (zh and "取消" or "Cancel") or (zh and "重新检查" or "Check again"))), -- 117
+					onTapped = click(function() -- 117
+						if confirm then -- 117
+							confirm = false -- 117
+						elseif state.prepared then -- 117
+							close() -- 117
+						elseif busy then -- 117
+							Updater.cancelOperation() -- 117
+						else -- 117
+							Updater.checkForUpdates() -- 117
+						end -- 117
+					end) -- 117
+				} -- 117
+			) -- 117
+		) -- 117
+		local ____temp_22 -- 118
+		if state.comparison == -1 and state.canDownload or state.phase == "ready" then -- 118
+			____temp_22 = React.createElement( -- 118
+				MobileButton, -- 118
+				{ -- 118
+					renderOrder = 0, -- 118
+					tag = "engine-update-primary", -- 118
+					x = 34 + (width - 56) / 2, -- 118
+					y = 24, -- 118
+					width = (width - 56) / 2, -- 118
+					height = 48, -- 118
+					primary = true, -- 118
+					fontSize = 14, -- 118
+					text = state.prepared and (confirm and (zh and "确认安装" or "Confirm install") or (state.linuxRepository and (zh and "打开安装包" or "Open package") or (state.platform == "Android" and (zh and "打开安装器" or "Open installer") or (zh and "安装并重启" or "Install & restart")))) or (zh and "下载更新" or "Download update"), -- 118
+					onTapped = click(function() -- 118
+						if state.prepared then -- 118
+							if confirm then -- 118
+								confirm = false -- 118
+								Updater.installUpdate(true) -- 118
+							else -- 118
+								confirm = true -- 118
+							end -- 118
+						else -- 118
+							Updater.downloadUpdate() -- 118
+						end -- 118
+					end) -- 118
+				} -- 118
+			) -- 118
+		else -- 118
+			____temp_22 = nil -- 118
+		end -- 118
+		__TS__SparseArrayPush(____array_23, ____temp_22) -- 118
+		local scene = ____toNode_27(____React_createElement_26( -- 108
+			"node", -- 108
+			nil, -- 108
+			____React_createElement_result_25, -- 108
+			____React_createElement_24(__TS__SparseArraySpread(____array_23)) -- 108
+		)) -- 108
+		if scene ~= nil then -- 108
+			scene:addTo(host) -- 121
 		end -- 121
-		return false -- 121
-	end) -- 121
-	attachGamepad( -- 122
-		host, -- 122
-		{ -- 122
-			initialTag = "engine-update-primary", -- 122
-			isEnabled = function() return host.parent ~= nil end, -- 122
-			onBack = close, -- 122
-			onScroll = function(amount) -- 122
-				if scroll then -- 122
-					scroll.offset = Vec2( -- 122
-						0, -- 122
-						math.max( -- 122
-							0, -- 122
-							math.min(maxScroll, scroll.offset.y + amount) -- 122
-						) -- 122
-					) -- 122
-				end -- 122
-			end -- 122
-		} -- 122
-	) -- 122
-	host:onAppChange(function(setting) -- 123
-		if setting == "Size" then -- 123
+	end -- 44
+	host:schedule(function() -- 123
+		if serial ~= Updater.getState().serial then -- 123
 			render() -- 123
 		end -- 123
+		return false -- 123
 	end) -- 123
-	host:onAppEvent(function(event) -- 124
-		if event == "BackButton" then -- 124
-			close() -- 124
-		end -- 124
-	end) -- 124
-	render() -- 125
-	return host -- 125
+	attachGamepad( -- 124
+		host, -- 124
+		{ -- 124
+			initialTag = "engine-update-primary", -- 124
+			isEnabled = function() return host.parent ~= nil end, -- 124
+			onBack = close, -- 124
+			onScroll = function(amount) -- 124
+				if scroll then -- 124
+					scroll.offset = Vec2( -- 124
+						0, -- 124
+						math.max( -- 124
+							0, -- 124
+							math.min(maxScroll, scroll.offset.y + amount) -- 124
+						) -- 124
+					) -- 124
+				end -- 124
+			end -- 124
+		} -- 124
+	) -- 124
+	host:onAppChange(function(setting) -- 125
+		if setting == "Size" then -- 125
+			render() -- 125
+		end -- 125
+	end) -- 125
+	host:onAppEvent(function(event) -- 126
+		if event == "BackButton" then -- 126
+			close() -- 126
+		end -- 126
+	end) -- 126
+	render() -- 127
+	return host -- 127
 end -- 32
 return ____exports -- 32

@@ -1,15 +1,15 @@
 // @preview-file off
 // One update task per engine, independent of launcher scenes and open panels.
 import { App, Content, Director, Path, PlatformType, thread } from "Dora";
-import { compareVersions, updatePlatformForApp, isWindowsUpdatePlatform, type UpdatePlatform } from "Tools/SelfUpdater/Manifest";
-import { checkGitHubRelease, prepareUpdatePackage, syncUpdateManifest, updateSourcesForLocale, type UpdateSnapshot, type UpdateSource, type UpdateProgress, type PreparedUpdate, type UpdateOperationOptions } from "Tools/SelfUpdater/UpdateSync";
+import { linuxInstallation, compareVersions, updatePlatformForApp, isWindowsUpdatePlatform, type UpdatePlatform } from "Tools/SelfUpdater/Manifest";
+import { verifyPackage, checkGitHubRelease, prepareUpdatePackage, syncUpdateManifest, updateSourcesForLocale, type UpdateSnapshot, type UpdateSource, type UpdateProgress, type PreparedUpdate, type UpdateOperationOptions } from "Tools/SelfUpdater/UpdateSync";
 
 export type UpdatePhase = "idle" | "checking" | "available" | "current" | "error" | "downloading" | "canceling" | "ready" | "installing";
 const zh = string.match(App.locale, "^zh")[0] !== undefined;
 const [major, minor, patch, revision] = string.match(App.version, "(%d+)%.(%d+)%.(%d+)%.(%d+)");
 const currentVersion = `v${major}.${minor}.${patch}`;
 const currentRevision = tonumber(revision) ?? 0;
-let source: UpdateSource = updateSourcesForLocale(App.locale)[0];
+let source: UpdateSource = linuxInstallation ? "GitHub" : updateSourcesForLocale(App.locale)[0];
 let phase: UpdatePhase = "idle";
 let snapshot: UpdateSnapshot | undefined;
 let progress: UpdateProgress | undefined;
@@ -50,11 +50,13 @@ const buildState = () => {
   serial, phase, source, currentVersion: `${currentVersion}-${currentRevision}`,
   targetVersion: snapshot ? snapshotDisplayVersion(snapshot) : undefined,
   publishedAt: snapshot ? snapshot.source === "AtomGit" ? snapshot.manifest.publishedAt : snapshot.publishedAt : undefined,
-  releaseUrl: snapshot ? `https://github.com/IppClub/Dora-SSR/releases/tag/${snapshotVersion(snapshot)}` : undefined,
+  linuxRepository: linuxInstallation?.repository,
+  releaseUrl: snapshot ? `https://github.com/${linuxInstallation?.repository ?? "IppClub/Dora-SSR"}/releases/tag/${snapshotVersion(snapshot)}`
+   : linuxInstallation ? `https://github.com/${linuxInstallation.repository}/releases/latest` : undefined,
   available: newer && !ignored && phase !== "checking" && phase !== "error" && phase !== "canceling",
   ignored, ignoredVersion, canIgnore: newer && !ignored && !busy() && !prepared,
   comparison, platform: App.platform, packagePlatform: platform, packageSize: item?.size,
-  installSupported: item !== undefined && App.platform !== PlatformType.Linux,
+  installSupported: item !== undefined,
   canDownload: item !== undefined && comparison !== undefined && comparison <= 0 && !busy() && !prepared,
   windows: platform !== undefined && isWindowsUpdatePlatform(platform),
   prepared: prepared !== undefined, checkedAt, usedCache, message, progress,
@@ -66,7 +68,7 @@ export const ignoreUpdate = () => {
  ignoredVersion = snapshotDisplayVersion(snapshot); changed(); return true;
 };
 export const checkForUpdates = (selected: UpdateSource = source) => {
- if (busy() || prepared) return false;
+ if (busy() || prepared || (linuxInstallation && selected !== "GitHub")) return false;
  source = selected; snapshot = undefined; checkedAt = 0; usedCache = false; message = ""; canceled = false; phase = "checking"; progress = undefined; changed();
  (async () => {
   try {
@@ -85,6 +87,39 @@ export const cancelOperation = () => {
  if (phase !== "checking" && phase !== "downloading") return false;
  canceled = true; phase = "canceling"; changed(); return true;
 };
+// The user can defer installation. Recheck the pinned asset immediately
+// before handing its file URI to the system, without a shell or elevation.
+const openLinuxPackage = async (pending: PreparedInstallation) => {
+	const {snapshot: release, platform, update} = pending;
+	const pkg = release.source === "GitHub" ? release.packages[platform] : undefined;
+	let verified = false;
+	try {
+		if (pkg && linuxInstallation?.platform === platform && update.file === Path(update.cleanupPath, pkg.file)
+			&& update.file.startsWith("/")) {
+			verified = (await verifyPackage(update.cleanupPath, pkg, {})).success;
+		}
+	} catch {
+		// Failed verification jobs and digest mismatches both fail closed.
+	}
+	if (!verified) {
+		prepared = undefined;
+		Content.remove(update.cleanupPath);
+		fail(zh ? "安装包校验失败" : "Package verification failed", zh ? "请重新下载。" : "Download the package again.");
+		return;
+	}
+	const [encoded] = string.gsub(update.file, "[^A-Za-z0-9/._~-]", char => string.format("%%%02X", string.byte(char)));
+	// SDL dispatches asynchronously, so retain the verified file and show a
+	// fallback even when the desktop opener returns without an error.
+	message = zh ? `请在系统安装器中完成更新后重启引擎。若未弹出，请用软件中心打开：\n${update.file}`
+		: `Complete the update in the system installer and restart Dora. If it did not open, use your software center to open:\n${update.file}`;
+	try {
+		App.openURL(`file://${encoded}`);
+	} catch {
+		message = zh ? `请用系统软件中心手动打开：\n${update.file}` : `Open this package in your software center:\n${update.file}`;
+	}
+	phase = "ready"; progress = undefined; changed();
+};
+
 const installPreparedPackage = (pending: PreparedInstallation) => {
 	const { snapshot: valueSnapshot, platform, update: value } = pending;
 	const version = snapshotVersion(valueSnapshot);
@@ -93,6 +128,10 @@ const installPreparedPackage = (pending: PreparedInstallation) => {
 		: valueSnapshot.packages[platform];
 	if (!packageInfo) { prepared = undefined; return; }
 	phase = "installing"; changed();
+	if (App.platform === PlatformType.Linux) {
+		openLinuxPackage(pending);
+		return;
+	}
 	if (pending.installPath && Content.exist(pending.installPath)) {
 		progress = { progress: 1, message: zh ? "正在启动安装程序…" : "Starting installer…", source: value.source };
 		App.install(pending.installPath);
@@ -161,7 +200,13 @@ export const downloadUpdate = (target?: UpdatePlatform) => {
    const update = await prepareUpdatePackage(valueSnapshot, platform, {isCanceled: () => canceled, onProgress: value => { progress = value; changed(); }});
    progress = undefined;
    if (canceled) { if (update) Content.remove(update.cleanupPath); phase = compareSnapshotWithCurrent(valueSnapshot) < 0 ? "available" : "current"; message = zh ? "下载已取消。" : "Download canceled."; changed(); return; }
-   if (!update) { fail(zh ? "下载失败" : "Download failed", zh ? "更新源不可用，或安装包未通过校验。可重试或切换更新源。" : "Source unavailable or package verification failed. Retry or switch sources."); return; }
+   if (!update) {
+    const reason = linuxInstallation
+     ? (zh ? "GitHub 不可用或安装包校验失败，请重试。" : "GitHub unavailable or package verification failed. Retry.")
+     : (zh ? "更新源不可用，或安装包未通过校验。可重试或切换更新源。" : "Source unavailable or package verification failed. Retry or switch sources.");
+    fail(zh ? "下载失败" : "Download failed", reason);
+    return;
+   }
    prepared = {snapshot: valueSnapshot, platform, update}; phase = "ready"; changed();
   } catch (err) { fail(zh ? "下载失败" : "Download failed", tostring(err)); }
  })();
@@ -173,5 +218,5 @@ export const installUpdate = (confirmed: boolean) => {
 };
 export const discardPrepared = () => {
  if (busy() || !prepared) return false;
- Content.remove(prepared.update.cleanupPath); prepared = undefined; extractedPath = ""; phase = "idle"; changed(); return true;
+ Content.remove(prepared.update.cleanupPath); prepared = undefined; extractedPath = ""; message = ""; phase = "idle"; changed(); return true;
 };

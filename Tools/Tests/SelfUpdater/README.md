@@ -5,6 +5,7 @@ Run from the repository root after generating the Lua counterparts:
 ```sh
 lua Tools/Tests/SelfUpdater/state.lua "$PWD"
 lua Tools/Tests/SelfUpdater/entry.lua "$PWD"
+lua Tools/Tests/SelfUpdater/linux.lua "$PWD"
 ```
 
 `state.lua` runs the production update service with deterministic transport/install
@@ -15,6 +16,11 @@ version across restart while allowing later revisions and manual downloads.
 `entry.lua` executes the generated Entry update-policy block with a controlled
 clock. It covers seven-day automatic checks, unrestricted manual checks, persisted
 ignore preferences, and clearing notifications after the installed version changes.
+
+`linux.lua` loads the shipped Manifest, UpdateSync, Service and Git adapter
+with deterministic host APIs. It checks package identity, release origin,
+cancellation and verification before both download completion and desktop
+handoff. It does not open a real installer or request elevated privileges.
 
 The Windows-only native regression uses the production `GuiInstance` and
 `launchWindowsUpdateRestart` headers. Build it in a separate xmake project:
